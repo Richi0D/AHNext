@@ -1,5 +1,7 @@
 ﻿# Antenna Helper Next
 
+📖 **[User Guide / Documentation](https://richi0d.github.io/AHNext/)**
+
 This is a complete rework of LiOn-0 original mod ***[Antenna Helper](https://github.com/Li0n-0/Antenna-Helper)*** and from the forked and maintained version of linuxgurugamer ***[Antenna Helper](https://github.com/linuxgurugamer/Antenna-Helper)***.
 
 It fixed various issues the original mod had.

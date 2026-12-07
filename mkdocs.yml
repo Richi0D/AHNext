@@ -1,0 +1,75 @@
+site_name: Antenna Helper Next
+site_description: User guide for Antenna Helper Next, a Kerbal Space Program mod that shows your antenna ranges and signal strength.
+site_url: https://richi0d.github.io/AHNext/
+repo_url: https://github.com/Richi0D/AHNext
+repo_name: Richi0D/AHNext
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  logo: images/icon.png
+  favicon: images/icon.png
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    # Dark by default, it fits KSP
+    - scheme: slate
+      primary: blue grey
+      accent: light green
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+    - scheme: default
+      primary: blue grey
+      accent: light green
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+  features:
+    - navigation.instant
+    - navigation.footer
+    - navigation.top
+    - navigation.sections
+    - toc.follow
+    - search.highlight
+    - search.suggest
+    - content.action.edit
+
+nav:
+  - Home: index.md
+  - Getting Started:
+      - Installation: installation.md
+      - CommNet Basics: commnet-basics.md
+  - Using the Mod:
+      - Editor (VAB / SPH): editor.md
+      - Tracking Station & Map View: tracking-station-and-map-view.md
+      - Range Bubbles: range-visualization.md
+  - More:
+      - Kerbalism: kerbalism.md
+      - Settings: settings.md
+      - FAQ & Troubleshooting: faq.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+extra_javascript:
+  # renders the formulas on the CommNet Basics page
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+
+plugins:
+  - search
+  - glightbox   # click a screenshot to zoom

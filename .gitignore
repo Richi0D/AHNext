@@ -403,3 +403,6 @@ GameData/AntennaHelperNext/Settings.cfg
 
 # Claude Code
 .claude/
+
+# MkDocs build output
+site/
