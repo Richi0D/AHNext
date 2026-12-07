@@ -8,7 +8,7 @@ Settings are stored **per save game**. To change them:
 2. Open the **Settings** from the pause menu (Esc) or the Space Center.
 3. Click **Difficulty Options** and open the **Antenna Helper Next** tab.
 
-<!-- ![Settings tab](images/settings/difficulty-settings.png) -->
+![Settings tab](images/settings/settings.png)
 
 | Option | Default | What it does |
 |---|---|---|

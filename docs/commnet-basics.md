@@ -55,14 +55,26 @@ The editor window shows this as **Status: 3 of 5 combinable** and marks the stro
 
 ## Range
 
-The range of a link depends on **both** ends: your craft and the thing you connect to (DSN or relay).
+A vessel does **not** have one fixed range. Every link has its own range, and it depends on **both** ends:
+your craft and the thing you connect to (DSN or relay).
 
 $$
 \text{Max Range} = \sqrt{P_{you} \cdot P_{target}}
 $$
 
-This is why the editor always asks you to **pick a target**. The same probe reaches much farther with the
-level 3 DSN than with the level 1 DSN, or with a small relay.
+A strong partner makes the link long, a weak partner makes it short, even for the same antenna.
+This is why the editor always asks you to **pick a target**.
+
+!!! warning "Reaching the DSN does not mean you can reach a relay"
+    A probe at **Duna** with one *DTS-M1* (2G) reaches the level 3 DSN (250G) up to **22 Gm**.
+    The same probe reaches a relay with one *HG-5* (5M) only up to **100 Mm**. That relay could be right next
+    to Kerbin, and the probe would still not connect to it.
+
+    Check the link to the relay itself: in the editor, pick the relay as your target with **Pick A Target**.
+
+!!! note "Two vessels need a relay in between"
+    Vessels only connect to the DSN or to a vessel with **relay** antennas. Two probes with only direct
+    antennas never connect to each other, no matter how close they are.
 
 ## Signal strength
 

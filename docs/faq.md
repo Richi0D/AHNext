@@ -25,7 +25,7 @@
 ## Lists and windows
 
 ??? question "My saved craft does not appear in the VAB/SPH list"
-    - Only crafts saved directly in `saves/<your save>/Ships/VAB` or `Ships/SPH` are listed, not those in subfolders.
+    - Only crafts of the **current save** are listed (`saves/<your save>/Ships/VAB` or `Ships/SPH`, including subfolders).
     - As an editor **target**, only crafts with **relay** antennas are listed.
     - The list is read when you enter the scene. Leave and re-enter to refresh it.
 
@@ -62,3 +62,8 @@ Please open an issue on [GitHub](https://github.com/Richi0D/AHNext/issues) and i
 2. Your KSP version and the Antenna Helper Next version.
 3. Your log file, `KSP.log`, from the KSP main folder. The mod's lines start with `[AH]`.
 4. A screenshot, if it helps.
+
+## Feedback and ideas
+
+Feedback is always welcome, not only bug reports. If something is unclear, missing from this guide, or you
+have an idea for a new feature, open an [issue on GitHub](https://github.com/Richi0D/AHNext/issues).

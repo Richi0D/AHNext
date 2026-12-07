@@ -42,8 +42,8 @@ namespace AntennaHelperNext
 
             try
             {
-                // Get all .craft files in folder (non-recursive)
-                string[] metaFiles = Directory.GetFiles(folderPath, "*.craft", SearchOption.TopDirectoryOnly);
+                // Get all .craft files in folder, including subfolders
+                string[] metaFiles = Directory.GetFiles(folderPath, "*.craft", SearchOption.AllDirectories);
                 foreach (var file in metaFiles)
                 {
                     try

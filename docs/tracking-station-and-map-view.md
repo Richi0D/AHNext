@@ -47,7 +47,7 @@ Close it and they disappear.
 
 ## Bubble controls
 
-<!-- ![Map View controls](images/map-view/controls.png) -->
+![Map View controls](images/map-view/controls.png)
 
 These controls only appear while you are in the map.
 
@@ -81,7 +81,7 @@ signal. **0** shows the maximum range. See [Range Bubbles](range-visualization.m
 
 ## Relay list
 
-<!-- ![Relay list](images/map-view/relay-list.png) -->
+![Relay list](images/map-view/relay-list.png)
 
 With **Relay(s)** or **DSN and Relay(s)** active, a list of all your relays opens next to the main window.
 

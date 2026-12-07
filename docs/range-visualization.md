@@ -48,7 +48,7 @@ vessel can reach.
 !!! tip "Too many bubbles?"
     In the [relay list](tracking-station-and-map-view.md#relay-list), click one relay to show only its bubble.
 
-<!-- ![Relay network example](images/map-view/relay-network.png) -->
+![Relay network example](images/map-view/relay-network.png)
 
 !!! note
     Bubbles are only drawn while the Antenna Helper Next window is open, and only in the map.

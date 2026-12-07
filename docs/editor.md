@@ -10,13 +10,22 @@ Open the window with the **Antenna Helper Next** toolbar button. Click it again 
     In the editor, every antenna is counted, even if it is retracted. The mod assumes you will deploy it.
     In flight only **deployed** antennas count (see [Tracking Station & Map View](tracking-station-and-map-view.md)).
 
+!!! warning "Reflector antennas (e.g. Near Future Exploration)"
+    Some mods add **reflector dishes** that work together with a feed antenna. These mods calculate the
+    antenna power themselves. The power is only counted and calculated correctly when, **in the editor**:
+
+    - the reflector and the feed antenna are **extended**, and
+    - the feed antenna has a clear **line of sight** to the reflector.
+
+    Extend them in the editor before you read the values in the Antenna Helper Next window.
+
 The numbers update automatically when you add, remove or move parts, and on undo and redo.
 
 ---
 
 ## Main window
 
-<!-- ![Editor main window](images/editor/main-window.png) -->
+![Editor main window](images/editor/main-window.png)
 
 ### Target
 
@@ -60,7 +69,7 @@ This button opens the [planet window](#signal-strength-distance-window).
 
 ## Pick A Target
 
-<!-- ![Pick A Target window](images/editor/target-window.png) -->
+![Pick A Target window](images/editor/target-window.png)
 
 Choose what your craft has to connect to.
 
@@ -73,7 +82,7 @@ Pick a higher level to see how an upgrade would help.
 
 ### In-Flight Ships
 
-<!-- ![In-Flight Ships list](images/editor/target-in-flight.png) -->
+![In-Flight Ships list](images/editor/target-in-flight.png)
 
 Lists every **relay** vessel that is flying in your current save, with its relay power.
 Pick one to see whether your new craft will be able to connect to it, for example a lander that should talk
@@ -89,11 +98,11 @@ Lists your **saved crafts** (from the VAB or SPH folder of the current save) tha
 Use this to plan a craft **and** the relay it will use at the same time, before either has flown.
 
 !!! note
-    Only crafts saved directly in the `Ships/VAB` or `Ships/SPH` folder are listed. Crafts in subfolders are not.
+    Crafts in subfolders of `Ships/VAB` and `Ships/SPH` are listed too.
 
 ### Antenna Parts
 
-<!-- ![Antenna Parts picker](images/editor/target-parts.png) -->
+![Antenna Parts picker](images/editor/target-parts.png)
 
 Build a "virtual" relay out of antenna parts. Use **+** and **-** to add or remove antennas. The total power
 is calculated as if they were all on one relay craft.
@@ -105,13 +114,13 @@ Only relay antennas are listed.
 
 ## Signal Strength / Distance window
 
-<!-- ![Signal Strength / Distance window](images/editor/planet-window.png) -->
+![Signal Strength / Distance window](images/editor/planet-window.png)
 
 This window shows the signal you get **at each planet**, against your current target.
 
 | Column | Meaning |
 |---|---|
-| **Planet/Moon** | Planets of your star and moons of your home planet. Only bodies you have discovered are listed. |
+| **Planet/Moon** | Planets of your star and moons of your home planet. |
 | **Vessel Signal Strength: Min / Max** | Signal with all antennas, at the planet's **closest** and **farthest** distance from home. |
 | **Relay Signal Strength: Min / Max** | The same with relay antennas only. |
 

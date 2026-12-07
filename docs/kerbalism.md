@@ -6,7 +6,7 @@ automatically. There is nothing to set up.
 With Kerbalism, signal strength decides more than *connected or not*: it decides **how fast science data is
 transmitted**. That is why the mod then also shows **data rates**.
 
-![Kerbalism data rate](images/kerbalism/data-rate.png)
+![Kerbalism data rate](images/kerbalism/data-rate2.png)
 
 ## Where data rates appear
 
@@ -14,7 +14,7 @@ Data rates are shown in parentheses in a dimmer color, e.g. `(505.1 B/s)`.
 
 ### Editor
 
-<!-- ![Editor with Kerbalism data rates](images/kerbalism/editor.png) -->
+![Editor with Kerbalism data rates](images/kerbalism/editor.png)
 
 - Under **Range at 100%**: the data rate at full signal.
 - Under the **Vessel Ranges** and **Relay Ranges** of the signal bar: the data rate at 75%, 50% and 25% signal.
