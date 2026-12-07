@@ -67,7 +67,8 @@ markdown_extensions:
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
 
 extra_javascript:
-  # renders the formulas on the CommNet Basics page
+  # renders the formulas on the CommNet Basics page (config must load before MathJax)
+  - javascripts/mathjax.js
   - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
 
 plugins:

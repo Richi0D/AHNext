@@ -11,7 +11,8 @@
 
 ## Install with CKAN (recommended)
 
-Search for **Antenna Helper Next** in CKAN and install it. CKAN installs the dependencies for you.
+[CKAN](https://github.com/KSP-CKAN/CKAN/releases) is a mod manager for KSP. Download it from the link if you
+don't have it yet, then search for **Antenna Helper Next** in CKAN and install it. CKAN installs the dependencies for you.
 
 ## Manual install
 
