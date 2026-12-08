@@ -96,9 +96,10 @@ namespace AntennaHelperNext
 
             foreach (var bubble in RelayBubbles)
             {
+                if (IsActiveVessel(bubble.vessel)) continue;
                 if (!AHShipList.FlightShipList.TryGetValue(bubble.vessel, out AHShipAntennas shipAntennas)) continue;
                 double signal = -1;
-                if (active != null && bubble.vessel != active)
+                if (active != null)
                 {
                     double distance = Vector3d.Distance(active.GetWorldPos3D(), bubble.vessel.GetWorldPos3D());
                     double maxRange = AHUtil.GetMaxRange(activePower, shipAntennas.RelayPower);
@@ -158,9 +159,18 @@ namespace AntennaHelperNext
         }
 
 
+        // The active vessel gets no relay bubble of its own (it would be measured against itself).
+        // RelayBubbles keeps all relays, since the active vessel changes without the list being rebuilt;
+        // every user of the list skips it with this check. Editor ships have no Vessel, so never match.
+        private static bool IsActiveVessel(Vessel v) => v != null && v == activeVessel.vessel;
+
         // this should be called when the vessel changes or any update on the commnet path
         public static void OnVesselChange()
         {
+            // the new active vessel may be the selected relay, which is no longer shown
+            if (IsActiveVessel(selectedRelay))
+                selectedRelay = null;
+
             GetCommNetPathBubbles();
             UpdateBubbleRanges();
         }
@@ -173,7 +183,8 @@ namespace AntennaHelperNext
             CelestialBody homeBody = FlightGlobals.GetHomeBody();
             
             // DSN Bubble for active connection
-            ActiveShipAntennas.UpdateRanges(DSNPower);
+            // active vessel also needs the Kerbalism rates per signal step (tracking station window)
+            ActiveShipAntennas.UpdateRanges(DSNPower, AHRangeDetail.Flight);
             if (selectedAntennaType == AHAntennaType.ALL)
             {
                 radiusBubble = homeBody.Radius + ActiveShipAntennas.VesselRangesMax[selectedSignalStrength];
@@ -202,12 +213,12 @@ namespace AntennaHelperNext
                         // this is first hop. so we can use all antennas or only relay antennas from active ship
                         if (selectedAntennaType == AHAntennaType.ALL)
                         {
-                            firstHopShipAntennas.UpdateRanges(ActiveShipAntennas.VesselPower);
+                            firstHopShipAntennas.UpdateRanges(ActiveShipAntennas.VesselPower, AHRangeDetail.Bubbles);
                         }
                         else
                         {
-                            firstHopShipAntennas.UpdateRanges(ActiveShipAntennas.RelayPower);
-                        }                    
+                            firstHopShipAntennas.UpdateRanges(ActiveShipAntennas.RelayPower, AHRangeDetail.Bubbles);
+                        }
                         radiusBubble = firstHopShipAntennas.RelayRangesMax[selectedSignalStrength];
                         FirstHopBubble.matrix = UpdateMatrix(FirstHopBubble.matrix, newRadius: radiusBubble);
                     }
@@ -218,15 +229,16 @@ namespace AntennaHelperNext
             // Relay Bubbles
             for (int i = 0; i < RelayBubbles.Count; i++)
             {
-                var bubble = RelayBubbles[i];    
+                var bubble = RelayBubbles[i];
+                if (IsActiveVessel(bubble.vessel)) continue;
                 AHShipAntennas shipAntennas = AHShipList.FlightShipList[bubble.vessel];
                 if (selectedAntennaType == AHAntennaType.ALL)
                 {
-                    shipAntennas.UpdateRanges(ActiveShipAntennas.VesselPower);
+                    shipAntennas.UpdateRanges(ActiveShipAntennas.VesselPower, AHRangeDetail.Bubbles);
                 }
                 else
                 {
-                    shipAntennas.UpdateRanges(ActiveShipAntennas.RelayPower);
+                    shipAntennas.UpdateRanges(ActiveShipAntennas.RelayPower, AHRangeDetail.Bubbles);
                 }
                 radiusBubble = shipAntennas.RelayRangesMax[selectedSignalStrength];
                 Matrix4x4 newMatrix = UpdateMatrix(bubble.matrix, newRadius: radiusBubble);
@@ -309,6 +321,7 @@ namespace AntennaHelperNext
                 foreach (var bubble in RelayBubbles)
                 {
                     if (selectedRelay != null && bubble.vessel != selectedRelay) continue;
+                    if (IsActiveVessel(bubble.vessel)) continue;
                     bubble.mesh.Render(ToScaledSpace(bubble.matrix));
                 }               
             }
@@ -389,8 +402,9 @@ namespace AntennaHelperNext
             // Relay Bubbles
             for (int i = 0; i < RelayBubbles.Count; i++)
             {
-                var bubble = RelayBubbles[i];    
+                var bubble = RelayBubbles[i];
                 Vessel v = bubble.vessel;
+                if (IsActiveVessel(v)) continue;
                 Matrix4x4 newMatrix = UpdateMatrix(bubble.matrix, newWorldPos: v.GetWorldPos3D());
                 RelayBubbles[i] = (bubble.vessel, bubble.mesh, newMatrix);
             }

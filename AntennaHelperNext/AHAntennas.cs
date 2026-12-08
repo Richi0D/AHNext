@@ -26,6 +26,8 @@ namespace AntennaHelperNext
         public Dictionary<double, double> KerbalismRelayRates;
         public Dictionary<string, (double minVesselSignal, double maxVesselSignal, double minRelaySignal, double
             maxRelaySignal)> PlanetSignalStrengths;
+        public Dictionary<string, (double minVesselRate, double maxVesselRate, double minRelayRate, double
+            maxRelayRate)> PlanetKerbalismRates;
         public double KerbalismRate = 0;
         public double KerbalismRelayRate = 0;
 
@@ -35,10 +37,13 @@ namespace AntennaHelperNext
             // init planet signal strengths
             PlanetSignalStrengths =
                 new Dictionary<string, (double minVesselSignal, double maxVesselSignal, double minRelaySignal, double maxRelaySignal)>();
+            PlanetKerbalismRates =
+                new Dictionary<string, (double minVesselRate, double maxVesselRate, double minRelayRate, double maxRelayRate)>();
             foreach (var planet in AHPlanetList.PlanetList)
             {
                 string planetName = planet.Key.bodyName;
                 PlanetSignalStrengths.Add(planetName, (0, 0, 0, 0));
+                PlanetKerbalismRates.Add(planetName, (0, 0, 0, 0));
             }
             // init vessel ranges
             RelayRangesMax = new Dictionary<double, double>();
@@ -293,22 +298,45 @@ namespace AntennaHelperNext
                 }
             }
         }
-        public void UpdateRanges(double targetPower)
+        /// <param name="detail">
+        /// Bubbles: only VesselRangesMax / RelayRangesMax (relay and first-hop bubbles).
+        /// Flight: + Kerbalism rates per signal step (active vessel in flight / tracking station).
+        /// Editor: + planet signal strengths and planet Kerbalism rates (editor).
+        /// </param>
+        public void UpdateRanges(double targetPower, AHRangeDetail detail = AHRangeDetail.Editor)
         {
             double maxRelayRange = AHUtil.GetMaxRange(RelayPower, targetPower);
             RelayRangesMax = AHUtil.GetDistancesBySignalFixed(maxRelayRange);
             double maxVesselRange = AHUtil.GetMaxRange(VesselPower, targetPower);
             VesselRangesMax = AHUtil.GetDistancesBySignalFixed(maxVesselRange);
-            KerbalismRates = new Dictionary<double, double>();
-            KerbalismRelayRates = new Dictionary<double, double>();
+            if (detail == AHRangeDetail.Bubbles)
+                return;
+
+            // Kerbalism settings and base rates are the same for every distance: fetch them once
+            bool kerbalism = KerbalismApi.usingKerbalism;
+            double dampingExponent = 0, vesselBaseRate = 0, relayBaseRate = 0;
+            if (kerbalism)
+            {
+                dampingExponent = KerbalismApi.KerbalismDampingExponent?.Invoke() ?? 6.0;
+                double transmitFactor = KerbalismApi.KerbalismTransmitFactor?.Invoke() ?? 1.0;
+                vesselBaseRate = GetKerbalismBaseRate(transmitFactor);
+                relayBaseRate = GetKerbalismBaseRate(transmitFactor, true);
+            }
+            double VesselRate(double distance) => kerbalism
+                ? CalculateKerbalismEditorRate(targetPower, distance, VesselPower, vesselBaseRate, dampingExponent, false)
+                : 0;
+            double RelayRate(double distance) => kerbalism
+                ? CalculateKerbalismEditorRate(targetPower, distance, RelayPower, relayBaseRate, dampingExponent, true)
+                : 0;
+
             foreach (var signal in AHUtil.SignalMultipliers)
             {
-                KerbalismRates[signal.Key] = CalculateKerbalismEditorRate(targetPower,
-                    VesselRangesMax[signal.Key], VesselPower, false);
-                KerbalismRelayRates[signal.Key] = CalculateKerbalismEditorRate(targetPower,
-                    RelayRangesMax[signal.Key], RelayPower, true);
+                KerbalismRates[signal.Key] = VesselRate(VesselRangesMax[signal.Key]);
+                KerbalismRelayRates[signal.Key] = RelayRate(RelayRangesMax[signal.Key]);
             }
-            
+            if (detail == AHRangeDetail.Flight)
+                return;
+
             // update ranges for planets
             foreach (var planet in AHPlanetList.PlanetList)
             {
@@ -322,6 +350,8 @@ namespace AntennaHelperNext
                 double maxRelaySignal = AHUtil.GetSignalStrength(AHUtil.GetNormalizedRange(maxDistance, maxRelayRange));
 
                 PlanetSignalStrengths[planetName] = (minVesselSignal, maxVesselSignal, minRelaySignal, maxRelaySignal);
+                PlanetKerbalismRates[planetName] = (VesselRate(minDistance), VesselRate(maxDistance),
+                    RelayRate(minDistance), RelayRate(maxDistance));
             }
         }
         
@@ -349,18 +379,6 @@ namespace AntennaHelperNext
             baseRate = GetKerbalismBaseRate(transmitFactor, true);
             KerbalismRelayRate = CalculateKerbalismEditorRate(targetPower, distance, RelayPower,
                 baseRate, dampingExponent, true);
-        }
-
-        public double CalculateKerbalismEditorRate(double targetPower, double distance,
-            double antennaPower, bool relay = false)
-        {
-            if (!KerbalismApi.usingKerbalism)
-                return 0;
-
-            double dampingExponent = KerbalismApi.KerbalismDampingExponent?.Invoke() ?? 6.0;
-            double transmitFactor = KerbalismApi.KerbalismTransmitFactor?.Invoke() ?? 1.0;
-            return CalculateKerbalismEditorRate(targetPower, distance, antennaPower,
-                GetKerbalismBaseRate(transmitFactor, relay), dampingExponent, relay);
         }
 
         private double CalculateKerbalismEditorRate(double targetPower, double distance,

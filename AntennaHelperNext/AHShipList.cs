@@ -7,8 +7,9 @@ namespace AntennaHelperNext
 {
     public static class AHShipList
     {
-        public static string VABSavePath = ShipConstruction.GetCurrentGameShipsPathFor(EditorFacility.VAB);
-        public static string SPHSavePath = ShipConstruction.GetCurrentGameShipsPathFor(EditorFacility.SPH);
+        // properties, not fields: the path depends on the currently loaded save game
+        public static string VABSavePath => ShipConstruction.GetCurrentGameShipsPathFor(EditorFacility.VAB);
+        public static string SPHSavePath => ShipConstruction.GetCurrentGameShipsPathFor(EditorFacility.SPH);
 
         public static Dictionary<(string name, Guid vID), AHShipAntennas> EditorShipListVAB =
             new Dictionary<(string name, Guid vID), AHShipAntennas>();

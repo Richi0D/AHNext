@@ -629,30 +629,19 @@ namespace AntennaHelperNext
 						AHUIStyling.DefaultLabel, GUILayout.Width(widthDataCol));
 					GUILayout.EndHorizontal();
 
-					if (KerbalismApi.usingKerbalism)
+					if (KerbalismApi.usingKerbalism &&
+					    AntennaHelperEditor.EditorShipAntennas.PlanetKerbalismRates.TryGetValue(planetName, out var rates))
 					{
 						GUILayout.BeginHorizontal();
 						GUILayout.Label( /*Planet*/"",
 							AHUIStyling.SecondaryDefaultLabel, GUILayout.Width(widthTitleFirstCol));
-						GUILayout.Label( /*Min*/"(" + AHUtil.HumanReadableDataRate(
-								AntennaHelperEditor.EditorShipAntennas.CalculateKerbalismEditorRate(
-									AntennaHelperEditor.selectedTarget.targetPower, planet.Value.minDistance,
-									AntennaHelperEditor.EditorShipAntennas.VesselPower, false)) + ")",
+						GUILayout.Label( /*Min*/"(" + AHUtil.HumanReadableDataRate(rates.minVesselRate) + ")",
 							AHUIStyling.SecondaryDefaultLabel, GUILayout.Width(widthDataCol));
-						GUILayout.Label( /*Max*/"(" + AHUtil.HumanReadableDataRate(
-								AntennaHelperEditor.EditorShipAntennas.CalculateKerbalismEditorRate(
-									AntennaHelperEditor.selectedTarget.targetPower, planet.Value.maxDistance,
-									AntennaHelperEditor.EditorShipAntennas.VesselPower, false)) + ")",
+						GUILayout.Label( /*Max*/"(" + AHUtil.HumanReadableDataRate(rates.maxVesselRate) + ")",
 							AHUIStyling.SecondaryDefaultLabel, GUILayout.Width(widthDataCol));
-						GUILayout.Label( /*Min*/"(" + AHUtil.HumanReadableDataRate(
-								AntennaHelperEditor.EditorShipAntennas.CalculateKerbalismEditorRate(
-									AntennaHelperEditor.selectedTarget.targetPower, planet.Value.minDistance,
-									AntennaHelperEditor.EditorShipAntennas.RelayPower, true)) + ")",
+						GUILayout.Label( /*Min*/"(" + AHUtil.HumanReadableDataRate(rates.minRelayRate) + ")",
 							AHUIStyling.SecondaryDefaultLabel, GUILayout.Width(widthDataCol));
-						GUILayout.Label( /*Max*/"(" + AHUtil.HumanReadableDataRate(
-						AntennaHelperEditor.EditorShipAntennas.CalculateKerbalismEditorRate(
-							AntennaHelperEditor.selectedTarget.targetPower, planet.Value.maxDistance,
-							AntennaHelperEditor.EditorShipAntennas.RelayPower, true)) + ")",
+						GUILayout.Label( /*Max*/"(" + AHUtil.HumanReadableDataRate(rates.maxRelayRate) + ")",
 							AHUIStyling.SecondaryDefaultLabel, GUILayout.Width(widthDataCol));
 						GUILayout.EndHorizontal();
 					}

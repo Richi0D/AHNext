@@ -26,8 +26,16 @@ namespace AntennaHelperNext
     {
         ALL,
         RELAY,
-    }  
-    
+    }
+
+    // how much AHShipAntennas.UpdateRanges computes
+    public enum AHRangeDetail
+    {
+        Bubbles,    // only vessel/relay max ranges (bubbles)
+        Flight,     // + Kerbalism rates per signal step (flight / tracking station)
+        Editor,     // + planet signals and planet Kerbalism rates (editor)
+    }
+
     // extensions for ModuleDataTransmitter. We need to apply modifier to every call of antennaPower
     public static class AntennaExtensions
     {

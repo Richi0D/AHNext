@@ -53,7 +53,7 @@ namespace AntennaHelperNext
 			
             // attach editor logic to each event
             GameEvents.onEditorLoad.Add (VesselLoad);
-            GameEvents.onEditorPartEvent.Add (PartEvent);
+            GameEvents.onEditorShipModified.Add (ShipModified);
             GameEvents.onEditorPodPicked.Add (PodPicked);
             GameEvents.onEditorPodDeleted.Add (PodDeleted);
             GameEvents.onEditorUndo.Add (EditorUndo);
@@ -73,7 +73,7 @@ namespace AntennaHelperNext
 
 	        // remove editor logic from each event
             GameEvents.onEditorLoad.Remove (VesselLoad);
-            GameEvents.onEditorPartEvent.Remove (PartEvent);
+            GameEvents.onEditorShipModified.Remove (ShipModified);
             GameEvents.onEditorPodPicked.Remove (PodPicked);
             GameEvents.onEditorPodDeleted.Remove (PodDeleted);
             GameEvents.onEditorUndo.Remove (EditorUndo);
@@ -88,11 +88,13 @@ namespace AntennaHelperNext
         
         private void Update()
         {
-	        if (HighLogic.LoadedSceneIsEditor)
+	        if (HighLogic.LoadedSceneIsEditor && IsMainWindowVisible)
 	        {
 		        EditorAntennaStateWatcher();
 	        }
         }
+
+        private static bool IsMainWindowVisible => EditorWindows["EditorMain"].IsVisible;
         
         public void QuitEditor (GameEvents.FromToAction<GameScenes, GameScenes> eData)
         {
@@ -101,81 +103,32 @@ namespace AntennaHelperNext
 		        WindowInfo.CloseWindow(win, EditorWindows);
         }
         
+        // All editor events just trigger a full rebuild (cheap, < 1 ms even on big craft).
+        // While the window is hidden nothing is shown, so skip the work; ToolbarButtonOnTrue refreshes on open.
         public void VesselLoad (ShipConstruct ship, KSP.UI.Screens.CraftBrowserDialog.LoadType screenType)
         {
 	        if (screenType == CraftBrowserDialog.LoadType.Normal)
-	        {
+		        RefreshIfVisible();
+        }
+        public void ShipModified (ShipConstruct ship) => RefreshIfVisible();
+        public void PodDeleted () => RefreshIfVisible();
+        public void PodPicked (Part part = null) => RefreshIfVisible();
+        public void EditorUndo (ShipConstruct ship) => RefreshIfVisible();
+
+        private void RefreshIfVisible()
+        {
+	        if (IsMainWindowVisible)
 		        RefreshAntennas();
-	        }
         }
-        public void PodDeleted ()
-        {
-	        RefreshAntennas();
-        }
-        public void PodPicked (Part part = null)
-        {
-	        RefreshAntennas();
-        }
-        public void EditorUndo (ShipConstruct ship)
-        {
-	        RefreshAntennas();
-        }
-        
+
         private void RefreshAntennas()
         {
+	        if (EditorLogic.fetch?.ship?.Parts == null) return;
 	        EditorShipAntennas.FetchAntennas(EditorLogic.fetch.ship.Parts, true);
 	        EditorShipAntennas.UpdateRanges(selectedTarget.targetPower);
 	        UpdateCustomRange(EditorCustomRange.customDistance);
         }
-        
-        public void PartEvent (ConstructionEventType eventType, Part part)
-        {
-	        if (part == null) return;
-	        if (eventType != ConstructionEventType.PartAttached && eventType != ConstructionEventType.PartDetached)
-		        return;
-	        
-	        if (eventType == ConstructionEventType.PartAttached)
-	        {
-		        AddPartAndDescendants(part);
-	        }
 
-	        if (eventType == ConstructionEventType.PartDetached)
-	        {
-		        // RemovePartAndDescendants(part);
-		        // Since symmetries in the list symmetryCounterparts are not reliable, we need to rebuild whole list.
-		        RefreshAntennas();
-	        }
-	        EditorShipAntennas.UpdateAntennas();
-	        EditorShipAntennas.UpdateRanges(selectedTarget.targetPower);
-	        UpdateCustomRange(EditorCustomRange.customDistance);
-        }
-        
-        private void AddPartAndDescendants(Part p)
-        {
-	        EditorShipAntennas.AddAntenna(p);
-	        // Add symmetry counterparts
-	        foreach (Part sym in p.symmetryCounterparts)
-	        {
-		        EditorShipAntennas.AddAntenna(sym);		        
-	        }
-
-	        // Add children recursively
-	        foreach (Part c in p.children)
-		        AddPartAndDescendants(c);
-        }
-        
-        private void RemovePartAndDescendants(Part p)
-        {
-	        EditorShipAntennas.RemoveAntenna(p);
-	        // Add symmetry counterparts
-	        foreach (Part sym in p.symmetryCounterparts)
-		        EditorShipAntennas.RemoveAntenna(sym);
-
-	        // Add children recursively
-	        foreach (Part c in p.children)
-		        RemovePartAndDescendants(c);
-        }
-        
 
         public static void UpdateCustomRange(double range)
         {
@@ -188,17 +141,26 @@ namespace AntennaHelperNext
         }
         
         
+        // Catches changes that fire no editor event, e.g. mods that change antennaPower when an
+        // antenna is extended in the editor (part switch / tweakables).
+        private const float WatcherInterval = 0.5f;
+        private float nextWatcherCheck;
         private double lastEditorTotalAntennaPower = -1;
         private void EditorAntennaStateWatcher()
         {
+	        if (Time.unscaledTime < nextWatcherCheck) return;
+	        nextWatcherCheck = Time.unscaledTime + WatcherInterval;
+
 	        if (EditorLogic.fetch?.ship?.parts == null) return;
 
 	        double totalPower = 0;
 	        foreach (var part in EditorLogic.fetch.ship.parts)
 	        {
-		        foreach (var transmitter in part.FindModulesImplementing<ModuleDataTransmitter>())
+		        // loop modules directly: FindModulesImplementing allocates a new List per part
+		        foreach (PartModule module in part.Modules)
 		        {
-			        totalPower += transmitter.antennaPower;
+			        if (module is ModuleDataTransmitter transmitter)
+				        totalPower += transmitter.antennaPower;
 		        }
 	        }
 
@@ -207,7 +169,7 @@ namespace AntennaHelperNext
 		        lastEditorTotalAntennaPower = totalPower;
 		        RefreshAntennas();
 	        }
-        }        
+        }
         
         
         #region GUI
@@ -337,6 +299,10 @@ namespace AntennaHelperNext
         private void ToolbarButtonOnTrue()
         {
 	        WindowInfo.ShowWindow("EditorMain", EditorWindows);
+	        // pick up everything that changed while the window was closed
+	        RefreshAntennas();
+	        lastEditorTotalAntennaPower = -1;
+	        nextWatcherCheck = 0;
         }
 
         public void ToolbarButtonOnFalse()
