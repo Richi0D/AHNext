@@ -6,18 +6,6 @@ namespace AntennaHelperNext
 {
     public static class Lib
     {
-        static int fast_float_seed = 1;
-        /// <summary>
-        /// return random float in [-1,+1] range
-        /// - it is less random than the c# RNG, but is way faster
-        /// - the seed is meant to overflow! (turn off arithmetic overflow/underflow exceptions)
-        /// </summary>
-        public static float FastRandomFloat()
-        {
-            fast_float_seed *= 16807;
-            return fast_float_seed * 4.6566129e-010f;
-        }
-        
         private static string GetShaderPath()
         {
             string platform = "windows";

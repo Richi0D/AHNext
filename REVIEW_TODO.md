@@ -6,11 +6,11 @@ Code review findings (2026-12-08). Tick off as done.
 
 ## Bugs
 
-- [ ] **Active-connection bubble goes stale** – `AHFlight.cs` `CommNetUpdate`, `AHTrackingStation.cs` `CommNetUpdate`
+- [x] **Active-connection bubble goes stale** – `AHFlight.cs` `CommNetUpdate`, `AHTrackingStation.cs` `CommNetUpdate`
   - `OnCommStatusChange` only fires on connected <-> disconnected. CommNet re-routes constantly (relay A -> relay B, relay -> direct DSN) without firing it, so `FirstHopBubble` / `directconnectedToHome` show an old route.
   - Fix: while map view is open, check `vessel.connection.ControlPath[0]` about once per second (throttled, see watcher section) and call `AHMapCircle.OnVesselChange()` when the first hop changes.
 
-- [ ] **Flight addon shuts itself down when the active vessel is destroyed** – `AHFlight.cs:215-219` `VesselDestroy`
+- [x] **Flight addon shuts itself down when the active vessel is destroyed** – `AHFlight.cs:215-219` `VesselDestroy`
   - `Destroy(this)` removes the toolbar button and the whole mod until the next scene load (e.g. a crash where the root part breaks off and KSP switches to the surviving piece, some docking orders).
   - Fix: call `ClearWatcherState(); GetActiveVessel();` instead of `Destroy(this)`. Also remove it from the ship list / relay bubbles like any other vessel.
 
@@ -31,12 +31,12 @@ Code review findings (2026-12-08). Tick off as done.
   - Fix: run only while `EditorMain` is visible and at most every 0.5 s (`Time.unscaledTime`). Call `RefreshAntennas()` in `ToolbarButtonOnTrue` so changes made while the window was closed are picked up.
   - The watcher is only needed for part-switch/tweakable changes; everything else is covered by `onEditorShipModified`.
 
-- [ ] **Flight watcher runs in FixedUpdate (about 50x per second, several times per frame when FPS is low)** – `AHFlight.cs:107-123, 251-284`
+- [x] **Flight watcher runs in FixedUpdate (about 50x per second, several times per frame when FPS is low)** – `AHFlight.cs:107-123, 251-284`
   - Move it to `Update()` with a 0.5 s throttle (`Time.unscaledTime`). It has nothing to do with physics.
   - The Kerbalism rate poll moves along with it (same throttle).
   - Optional: cache the `ModuleDeployableAntenna` / `ModuleDataTransmitter` lists in `GetActiveVessel()` instead of calling `FindPartModulesImplementing` twice per check.
 
-- [ ] **Replace the `UpdateVesselDataDelayed` coroutine with a dirty flag** – `AHFlight.cs:155-199`
+- [x] **Replace the `UpdateVesselDataDelayed` coroutine with a dirty flag** – `AHFlight.cs:155-199`
   - Why the delay was needed: `onVesselCreate` fires while the vessel is still being created (parts, `vesselType`, `protoVessel`, CommNet node not ready), and `onVesselDocking` fires before the merge.
   - Hidden bug in the current code: if anything inside the coroutine throws, `vesselUpdateQueued` stays `true` forever and all later vessel changes in that flight are ignored. At minimum use `try/finally`.
   - Fix: event handlers only set `vesselListDirty = true` (or add the vessel to a `HashSet<Vessel> dirtyVessels`). The throttled `Update()` processes it:
@@ -100,7 +100,7 @@ Code review findings (2026-12-08). Tick off as done.
 
 ## 3D sphere visualization (AHMapCircle / AHParticleMesh / AHParticleUtil)
 
-- [ ] **Remove dead code**
+- [x] **Remove dead code**
   - `DefinedParticleMeshes.SmallCloud` and `LargeCloud` are never used (but `LargeCloud` still generates 50k points at startup).
   - `Lib.FastRandomFloat` is never used.
 
@@ -108,7 +108,7 @@ Code review findings (2026-12-08). Tick off as done.
   - `UpdateMatrix` / `ToScaledSpace` pull position and scale out of a float `Matrix4x4` every frame and build it again.
   - Fix: store `Vector3d position` + `double radius` per bubble (small struct/class) and build only the scaled-space matrix in `Render()`.
 
-- [ ] **Skip bubbles with radius <= 0** – `AHMapCircle.cs:241-315`
+- [x] **Skip bubbles with radius <= 0** – `AHMapCircle.cs:241-315`
   - Otherwise 20k points are drawn on one spot, which shows up as a bright dot (e.g. a first hop with no relay range).
 
 - [ ] **A missing shader floods the log every frame** – `AHParticleUtil.cs:52-83`, `AHMapCircle.cs:49-55, 253-256`

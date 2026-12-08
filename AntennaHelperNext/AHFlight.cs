@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using KSP.Localization;
@@ -42,7 +41,6 @@ namespace AntennaHelperNext
 			// GameEvents.onVesselsUndocking.Add(Vesselundocked);
 			GameEvents.onVesselChange.Add (VesselSwitch);
 			GameEvents.onVesselDestroy.Add (VesselDestroy);
-			GameEvents.CommNet.OnCommStatusChange.Add(CommNetUpdate);
 
 			GameEvents.OnMapEntered.Add(EnteringMap);
 			GameEvents.OnMapExited.Add(ExitingMap);
@@ -71,7 +69,6 @@ namespace AntennaHelperNext
 			// GameEvents.onVesselsUndocking.Remove(Vesselundocked);
 			GameEvents.onVesselChange.Remove (VesselSwitch);
 			GameEvents.onVesselDestroy.Remove (VesselDestroy);
-			GameEvents.CommNet.OnCommStatusChange.Remove(CommNetUpdate);
 
 			GameEvents.OnMapEntered.Remove(EnteringMap);
 			GameEvents.OnMapExited.Remove(ExitingMap);
@@ -103,22 +100,72 @@ namespace AntennaHelperNext
 		}
 		
 		
-		// physics update
-		public void FixedUpdate()
+		// Update loop: events only set dirty flags, the work is done here, throttled and only
+		// while the window is open (nothing is shown or drawn otherwise). Opening the window
+		// processes everything that piled up while it was closed.
+		private const float UpdateInterval = 0.5f;
+		private float nextUpdate;
+		private bool vesselListDirty;    // vessels created / docked: rescan all flight vessels
+		private bool activeVesselDirty;  // active vessel switched / destroyed: refetch active vessel
+		private int dirtyFrame = -1;     // frame the last flag was set, see SetDirty
+
+		private static bool IsMainWindowVisible => FlightWindows["FlightMain"].IsVisible;
+
+		public void Update()
 		{
-			if (FlightWindows["FlightMain"].IsVisible)
+			if (!IsMainWindowVisible) return;
+			if (Time.unscaledTime < nextUpdate) return;
+			nextUpdate = Time.unscaledTime + UpdateInterval;
+			ProcessUpdates();
+		}
+
+		private void SetDirty(ref bool flag)
+		{
+			flag = true;
+			dirtyFrame = Time.frameCount;
+		}
+
+		private void ProcessUpdates()
+		{
+			// Events like onVesselCreate / onVesselDocking fire while KSP is still building / merging
+			// the vessel. Wait at least one frame so the change is complete before reading it.
+			bool activeRefreshed = false;
+			if (Time.frameCount > dirtyFrame)
 			{
-				AntennaStateWatcher();
-				
-				// Kerbalism antenna rate calculation laggs a bit behind, so we frequently check it here
-				if (KerbalismApi.usingKerbalism)
+				// reset flags before the work, so an exception can't lock them forever
+				if (vesselListDirty)
 				{
-					Vessel v = FlightGlobals.ActiveVessel;
-					if (v != null)
-					{
-						AHMapCircle.ActiveShipAntennas.GetKerbalismRate(v);
-					}
-				}				
+					vesselListDirty = false;
+					activeVesselDirty = true;
+					AHShipList.UpdateShipLists(doSavedShips: false);
+					AHMapCircle.InitRelayBubbles();
+				}
+				if (activeVesselDirty)
+				{
+					activeVesselDirty = false;
+					ClearWatcherState();
+					GetActiveVessel(); // also rebuilds the comm path
+					activeRefreshed = true;
+				}
+			}
+
+			// CommNet re-routed (other first hop, relay <-> direct, connected <-> disconnected)
+			if (!activeRefreshed && AHMapCircle.FirstHopChanged())
+			{
+				AHMapCircle.OnVesselChange();
+			}
+
+			// right after a refresh the watcher only records its baseline (antennas were just fetched)
+			AntennaStateWatcher(triggerUpdate: !activeRefreshed);
+
+			// Kerbalism antenna rate calculation lags a bit behind, so we poll it here
+			if (KerbalismApi.usingKerbalism)
+			{
+				Vessel v = FlightGlobals.ActiveVessel;
+				if (v != null)
+				{
+					AHMapCircle.ActiveShipAntennas.GetKerbalismRate(v);
+				}
 			}
 		}
 		
@@ -152,89 +199,26 @@ namespace AntennaHelperNext
 			}
 		}
 
-		private void Vesseldocked(uint v1, uint v2)
-		{
-			VesselModified();
-		}
-		
-		// private void Vesselundocked(Vessel v1, Vessel v2)
-		// {
-		// 	VesselModified();
-		// }
-		
-		private void Vesselcreated(Vessel v)
-		{
-			VesselModified();
-		}
-		
-		
-		private bool vesselUpdateQueued = false;
-		private void VesselModified(Vessel v = null)
-		{
-			// Already queued? Don't schedule again.
-			if (vesselUpdateQueued)
-				return;
-			
-			vesselUpdateQueued = true;
-			ClearWatcherState();
-			StartCoroutine(UpdateVesselDataDelayed());
-		}
-		
-		private IEnumerator UpdateVesselDataDelayed()
-		{
-			// // wait until proto list catches up
-			// while (HighLogic.CurrentGame.flightState.protoVessels.Count 
-			//        != FlightGlobals.Vessels.Count)
-			// {
-			// 	yield return null;
-			// }
-			yield return new WaitForFixedUpdate();
-			yield return null;
-			
-			// there could be any new or removed vessels
-			AHShipList.UpdateShipLists(doSavedShips: false);
-			AHMapCircle.InitRelayBubbles();
-			GetActiveVessel();
-			vesselUpdateQueued = false;
-		}
-		
-		private void VesselSwitch (Vessel v)
-		{
-			ClearWatcherState();
-			GetActiveVessel();
-		}	
-		
+		private void Vesseldocked(uint v1, uint v2) => SetDirty(ref vesselListDirty);
+
+		private void Vesselcreated(Vessel v) => SetDirty(ref vesselListDirty);
+
+		// onVesselChange fires after the switch is complete
+		private void VesselSwitch (Vessel v) => SetDirty(ref activeVesselDirty);
+
 		private void VesselDestroy (Vessel v = null)
 		{
-			if (v == null) {
-				Debug.Log ("[AH] a null vessel is destroyed");
-				GetActiveVessel();
-				return;
+			if (v == null || v == AHMapCircle.activeVessel.vessel) {
+				// KSP switches to another vessel (if any) right after this; pick it up then
+				SetDirty(ref activeVesselDirty);
+				if (v == null) return;
 			}
-			
-			if (v == AHMapCircle.activeVessel.vessel) {
-				Debug.Log ("[AH] the active vessel is destroyed");
-				ClearWatcherState();
-				Destroy (this);
-				return;
-			}
-			// any other vessel is destroyed, update the list of vessels
-			// AHShipList.UpdateShipLists(doSavedShips: false);
+			// remove right away, not deferred: a destroyed vessel must not stay in the
+			// relay bubbles, they read its position every rendered frame
 			AHShipList.RemoveVessel(v.id);
 			AHMapCircle.InitRelayBubbles();
 		}
-		
-		private void CommNetUpdate (Vessel v, bool b)
-		{
-			// i guess we only need an update when the active vessel changes commnet
-			if (AHMapCircle.activeVessel.vessel != null &&
-			    v != null &&
-			    AHMapCircle.activeVessel.vessel == v)
-			{
-				AHMapCircle.OnVesselChange();
-			}
-		}
-		
+
 		public void QuitEditor (GameEvents.FromToAction<GameScenes, GameScenes> eData)
 		{
 			AntennaHelperSettings.Save();
@@ -248,39 +232,42 @@ namespace AntennaHelperNext
 			new Dictionary<ModuleDeployableAntenna, ModuleDeployablePart.DeployState>();
 		private double lastTotalAntennaPower = -1;
 
-		public void AntennaStateWatcher()
+		public void AntennaStateWatcher(bool triggerUpdate = true)
 		{
-			if (AHMapCircle.activeVessel.vessel == null) return;
+			Vessel vessel = AHMapCircle.activeVessel.vessel;
+			if (vessel == null) return;
 
-			// state watcher
-			foreach (var antenna in AHMapCircle.activeVessel.vessel.FindPartModulesImplementing<ModuleDeployableAntenna>())
-			{
-				var currentState = antenna.deployState;
-				if (!lastStates.TryGetValue(antenna, out var prevState))
-				{
-					lastStates[antenna] = currentState;
-					continue;
-				}
-
-				if (prevState != currentState)
-				{
-					lastStates[antenna] = currentState;
-					TriggerUpdate();
-				}
-			}
-
-			// watch total antenna power from ModuleDataTransmitter
+			// one pass over all modules: deploy states and total antenna power
+			// (FindPartModulesImplementing would allocate a new list on every check)
+			bool changed = false;
 			double totalPower = 0;
-			foreach (var transmitter in AHMapCircle.activeVessel.vessel.FindPartModulesImplementing<ModuleDataTransmitter>())
+			foreach (Part part in vessel.parts)
 			{
-				totalPower += transmitter.antennaPower;
+				foreach (PartModule module in part.Modules)
+				{
+					if (module is ModuleDeployableAntenna antenna)
+					{
+						var currentState = antenna.deployState;
+						if (lastStates.TryGetValue(antenna, out var prevState) && prevState != currentState)
+							changed = true;
+						lastStates[antenna] = currentState;
+					}
+					else if (module is ModuleDataTransmitter transmitter)
+					{
+						totalPower += transmitter.antennaPower;
+					}
+				}
 			}
 
 			if (Math.Abs(totalPower - lastTotalAntennaPower) > 0.01)
 			{
 				lastTotalAntennaPower = totalPower;
-				TriggerUpdate();
+				changed = true;
 			}
+
+			// several antennas can change at once: update only once
+			if (changed && triggerUpdate)
+				TriggerUpdate();
 		}
 		
 		private void TriggerUpdate()
@@ -380,6 +367,11 @@ namespace AntennaHelperNext
 		private void ToolbarButtonOnTrue ()
 		{
 			WindowInfo.ShowWindow("FlightMain", FlightWindows);
+			// pick up everything that changed while the window was closed, right away
+			// (not on the next tick, so the first drawn frame is already up to date)
+			activeVesselDirty = true;
+			ProcessUpdates();
+			nextUpdate = Time.unscaledTime + UpdateInterval;
 		}
 
 		private void ToolbarButtonOnFalse ()

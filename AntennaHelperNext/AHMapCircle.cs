@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using KSP.Localization;
+using CommNet;
 
 
 namespace AntennaHelperNext
@@ -129,9 +130,25 @@ namespace AntennaHelperNext
         }
 
         
+        // CommNet re-routes all the time (relay A -> relay B, relay -> direct DSN) without firing
+        // OnCommStatusChange (that one only fires on connected <-> disconnected). So the update loops
+        // poll this and call OnVesselChange() when the first hop of the control path changed.
+        private static CommNode lastFirstHopNode;
+
+        private static CommNode GetFirstHopNode(Vessel v)
+        {
+            if (v == null) return null;
+            CommPath path = v.connection?.ControlPath;
+            // ControlPath starts at the vessel: [0].a is the vessel itself, [0].b the first hop
+            return path != null && path.Count > 0 ? path[0].b : null;
+        }
+
+        public static bool FirstHopChanged() => GetFirstHopNode(activeVessel.vessel) != lastFirstHopNode;
+
         // Get current commnet path and set bubbles
         public static void GetCommNetPathBubbles()
         {
+            lastFirstHopNode = GetFirstHopNode(activeVessel.vessel);
             if (activeVessel.vessel != null)
             {
                 activeCommPathVessels = AHCommNet.GetCommPathVessels(activeVessel.vessel);
@@ -296,20 +313,25 @@ namespace AntennaHelperNext
             // update bubble positions
             UpdatePosition();
             
+            // bubbles around the home planet have radius = planet radius + range
+            double homeRadius = FlightGlobals.GetHomeBody().Radius;
+
             // render DSN if selected
-            if (displayType == AHDisplayType.DSN ||
-                displayType == AHDisplayType.DSNRELAY)
+            if ((displayType == AHDisplayType.DSN ||
+                 displayType == AHDisplayType.DSNRELAY) &&
+                HasRange(DirectConDSNBubble.matrix, homeRadius))
             {
                 // always scale in render time to get correct camera scale!
                 DirectConDSNBubble.mesh.Render(ToScaledSpace(DirectConDSNBubble.matrix));
             }
-            
+
             // render active connection and only on Flight ships.
             if (displayType == AHDisplayType.ACTIVE &&
                 selectedShipType == AHTargetType.FLIGHT &&
-                activeVessel.vessel != null && 
+                activeVessel.vessel != null &&
                 AHCommNet.IsConnected(activeVessel.vessel) &&
-                (directconnectedToHome || FirstHopBubble.vessel != null))
+                (directconnectedToHome || FirstHopBubble.vessel != null) &&
+                HasRange(FirstHopBubble.matrix, directconnectedToHome ? homeRadius : 0))
             {
                 FirstHopBubble.mesh.Render(ToScaledSpace(FirstHopBubble.matrix));
             }
@@ -322,11 +344,19 @@ namespace AntennaHelperNext
                 {
                     if (selectedRelay != null && bubble.vessel != selectedRelay) continue;
                     if (IsActiveVessel(bubble.vessel)) continue;
+                    if (!HasRange(bubble.matrix)) continue;
                     bubble.mesh.Render(ToScaledSpace(bubble.matrix));
-                }               
+                }
             }
         }
-        
+
+        // A bubble without range would draw all its points on one spot (a bright dot).
+        // centerRadius: radius of the body the bubble is centered on (home planet for DSN), else 0.
+        private static bool HasRange(Matrix4x4 matrix, double centerRadius = 0)
+        {
+            return matrix.GetColumn(0).magnitude > centerRadius;
+        }
+
         
         public static Matrix4x4 ToScaledSpace(Matrix4x4 worldMatrix)
         {

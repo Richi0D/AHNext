@@ -42,7 +42,6 @@ namespace AntennaHelperNext
 			//GameEvents.OnMapFocusChange.Add(NewTarget); // this doubles the onPlanetariumTargetChanged
 			GameEvents.onVesselDestroy.Add(VesselDestroy);
 			GameEvents.onVesselTerminated.Add(ProtoVesselDestroyed);
-			GameEvents.CommNet.OnCommStatusChange.Add(CommNetUpdate);
 			GameEvents.onGameSceneSwitchRequested.Add(QuitEditor);
 			
 			// Hook into rendering
@@ -82,7 +81,6 @@ namespace AntennaHelperNext
 			//GameEvents.OnMapFocusChange.Remove(NewTarget);
 			GameEvents.onVesselDestroy.Remove(VesselDestroy);
 			GameEvents.onVesselTerminated.Remove(ProtoVesselDestroyed);
-			GameEvents.CommNet.OnCommStatusChange.Remove(CommNetUpdate);
 			
 			GameEvents.onGameSceneSwitchRequested.Remove (QuitEditor);
 			// save positions and at last destroy the instance
@@ -121,15 +119,19 @@ namespace AntennaHelperNext
 			}
 		}
 		
-		private void CommNetUpdate (Vessel v, bool b)
+		// Poll the CommNet route of the selected vessel while the window is open:
+		// CommNet re-routes (other first hop, relay <-> direct, connected <-> disconnected)
+		// without a reliable event, see AHMapCircle.FirstHopChanged.
+		private const float UpdateInterval = 0.5f;
+		private float nextUpdate;
+		public void Update()
 		{
-			// i guess we only need an update when the active vessel changes commnet
-			if (AHMapCircle.activeVessel.vessel != null &&
-			    v != null &&
-				AHMapCircle.activeVessel.vessel == v)
-			{
+			if (!TrackingStationWindows["TrackingMain"].IsVisible) return;
+			if (Time.unscaledTime < nextUpdate) return;
+			nextUpdate = Time.unscaledTime + UpdateInterval;
+
+			if (AHMapCircle.FirstHopChanged())
 				AHMapCircle.OnVesselChange();
-			}
 		}
 		
 		private void ProtoVesselDestroyed(ProtoVessel pv)

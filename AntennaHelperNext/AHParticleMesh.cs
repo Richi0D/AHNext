@@ -9,20 +9,16 @@ namespace AntennaHelperNext
 	// This class is used to store predefined particle meshes for the map circles. reuse them.
 	public static class DefinedParticleMeshes
 	{
-		public static ParticleMesh SmallCloud;
 		public static ParticleMesh MediumCloud;
-		public static ParticleMesh LargeCloud;
 
 		private static bool initialized = false;
-        
+
 		public static void Init()
 		{
 			if (initialized) return;
 			initialized = true;
 
-			SmallCloud = new ParticleMesh(GenerateSpherePoints(2000));
 			MediumCloud = new ParticleMesh(GenerateSpherePoints(20000));
-			LargeCloud = new ParticleMesh(GenerateSpherePoints(50000));
 		}
         
 		private static List<Vector3> GenerateSpherePoints(int count)
