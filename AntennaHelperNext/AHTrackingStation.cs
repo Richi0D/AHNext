@@ -44,33 +44,25 @@ namespace AntennaHelperNext
 			GameEvents.onVesselTerminated.Add(ProtoVesselDestroyed);
 			GameEvents.onGameSceneSwitchRequested.Add(QuitEditor);
 			
-			// Hook into rendering
-			Camera.onPostRender += OnPostRenderCam;
+			// Hook into rendering (map camera may not exist yet, Update retries)
+			cameraRenderer = AHMapCameraRenderer.Attach(cameraRenderer, ShouldRenderBubbles);
         }
-		
-		
-		private void OnPostRenderCam(Camera cam)
+
+
+		// renderer component on the map camera, draws the bubbles
+		private AHMapCameraRenderer cameraRenderer;
+
+		// Draw when Button is active (map view check is done in the renderer)
+		private bool ShouldRenderBubbles()
 		{
-			// Draw when Button is active
-			if (TrackingStationWindows.ContainsKey("TrackingMain"))
-			{
-				if (!TrackingStationWindows["TrackingMain"].IsVisible) return;
-			}
-			// Draw only in Map View
-			if (!MapView.MapIsEnabled || HighLogic.LoadedScene == GameScenes.SPACECENTER)
-				return;
-			
-			// Only draw in planetarium (Tracking Station) camera
-			if (cam != PlanetariumCamera.Camera) return;
-			
-			// Draw circles
-			AHMapCircle.Render();
+			return !TrackingStationWindows.ContainsKey("TrackingMain") || TrackingStationWindows["TrackingMain"].IsVisible;
 		}
 
 		public void OnDestroy()
 		{
 			// Remove Hook into rendering
-			Camera.onPostRender -= OnPostRenderCam;
+			AHMapCameraRenderer.Detach(cameraRenderer);
+			cameraRenderer = null;
 			
 			// Toolbar
 			GameEvents.onGUIApplicationLauncherReady.Remove (AddToolbarButton);
@@ -126,6 +118,7 @@ namespace AntennaHelperNext
 		private float nextUpdate;
 		public void Update()
 		{
+			cameraRenderer = AHMapCameraRenderer.Attach(cameraRenderer, ShouldRenderBubbles);
 			if (!TrackingStationWindows["TrackingMain"].IsVisible) return;
 			if (Time.unscaledTime < nextUpdate) return;
 			nextUpdate = Time.unscaledTime + UpdateInterval;

@@ -322,8 +322,7 @@ namespace AntennaHelperNext
                 HasRange(DirectConDSNBubble.matrix, homeRadius))
             {
                 // always scale in render time to get correct camera scale!
-                DirectConDSNBubble.mesh.Render(ToScaledSpace(DirectConDSNBubble.matrix));
-            }
+                DirectConDSNBubble.mesh.Render(ToScaledSpace(DirectConDSNBubble.matrix));            }
 
             // render active connection and only on Flight ships.
             if (displayType == AHDisplayType.ACTIVE &&
@@ -333,8 +332,7 @@ namespace AntennaHelperNext
                 (directconnectedToHome || FirstHopBubble.vessel != null) &&
                 HasRange(FirstHopBubble.matrix, directconnectedToHome ? homeRadius : 0))
             {
-                FirstHopBubble.mesh.Render(ToScaledSpace(FirstHopBubble.matrix));
-            }
+                FirstHopBubble.mesh.Render(ToScaledSpace(FirstHopBubble.matrix));            }
             
             // render relay bubbles
             if (displayType == AHDisplayType.RELAY ||
@@ -345,8 +343,7 @@ namespace AntennaHelperNext
                     if (selectedRelay != null && bubble.vessel != selectedRelay) continue;
                     if (IsActiveVessel(bubble.vessel)) continue;
                     if (!HasRange(bubble.matrix)) continue;
-                    bubble.mesh.Render(ToScaledSpace(bubble.matrix));
-                }
+                    bubble.mesh.Render(ToScaledSpace(bubble.matrix));                }
             }
         }
 
@@ -438,6 +435,46 @@ namespace AntennaHelperNext
                 Matrix4x4 newMatrix = UpdateMatrix(bubble.matrix, newWorldPos: v.GetWorldPos3D());
                 RelayBubbles[i] = (bubble.vessel, bubble.mesh, newMatrix);
             }
-        }       
-    }        
+        }
+    }
+
+
+    // Draws the bubbles from the map camera itself (same approach as Kerbalism's MapCameraScript).
+    // Unity calls OnPostRender on components of the camera's own GameObject. This is more robust than
+    // the global Camera.onPostRender event, which other mods can overwrite or clear, and which needs a
+    // camera identity check that fails when a mod swaps or wraps cameras.
+    public class AHMapCameraRenderer : MonoBehaviour
+    {
+        // scene specific visibility check (window open etc.), set by the scene addon
+        public Func<bool> ShouldRender;
+
+        // Attach the renderer to the current planetarium camera; returns the instance or null.
+        // Call it every frame: if the camera was replaced (KSP or another mod), the renderer moves along.
+        public static AHMapCameraRenderer Attach(AHMapCameraRenderer current, Func<bool> shouldRender)
+        {
+            Camera cam = PlanetariumCamera.Camera;
+            if (cam == null) return current;
+            if (current != null && current.gameObject == cam.gameObject) return current;
+
+            // camera changed or first attach
+            if (current != null) Destroy(current);
+            AHMapCameraRenderer renderer = cam.gameObject.GetComponent<AHMapCameraRenderer>();
+            if (renderer == null) renderer = cam.gameObject.AddComponent<AHMapCameraRenderer>();
+            renderer.ShouldRender = shouldRender;
+            return renderer;
+        }
+
+        public static void Detach(AHMapCameraRenderer current)
+        {
+            if (current != null) Destroy(current);
+        }
+
+        void OnPostRender()
+        {
+            // Draw only in Map View
+            if (!MapView.MapIsEnabled || HighLogic.LoadedScene == GameScenes.SPACECENTER) return;
+            if (ShouldRender != null && !ShouldRender()) return;
+            AHMapCircle.Render();
+        }
+    }
 }
